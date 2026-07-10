@@ -1,53 +1,77 @@
+import 'package:firebase_app_check/firebase_app_check.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'core/app_colors.dart';
-import 'screens/loading_screen.dart';
+import 'gate/attribution_lens.dart';
+import 'gate/beacon_hub.dart';
+import 'gate/link_pulse.dart';
+import 'gate/portal_relay.dart';
+import 'gate/ua_forge.dart';
+import 'gate/vault_store.dart';
+import 'stage/masque_app.dart';
 
-void main() {
+// ============================================================
+// main.dart — Joker Hat bootstrap
+// ============================================================
+// Wiring order (do NOT reorder without re-reading the gray-flow guide):
+//   1. WidgetsFlutterBinding — required before any plugin call.
+//   2. Firebase + AppCheck   — wrapped in try/catch so a missing
+//      google-services.json never blocks startup. Gate falls back
+//      to the native game path in that case.
+//   3. Orientation whitelist — all four are enabled so the loading,
+//      no-wifi, notify-offer and portal screens rotate freely. The
+//      native game re-locks to portrait inside RouterGate._goCarnival.
+//   4. Status bar transparent + light icons for edge-to-edge art.
+//   5. `forgedHttp.prime()` — builds the real-device User-Agent used
+//      by the portal POST AND the WebView (single source of truth).
+//   6. `VaultStore.hydrate()` — pulls SharedPreferences into memory so
+//      RouterGate.build() can decide the route synchronously on the
+//      very first frame (no async await = no blank splash flicker).
+//   7. Gate services constructed but not booted here; BeaconHub /
+//      AttributionLens are armed by RouterGate once the UI is up.
+// ============================================================
+
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  runApp(const JokerHatApp());
-}
 
-class JokerHatApp extends StatelessWidget {
-  const JokerHatApp({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'Joker Hat',
-      debugShowCheckedModeBanner: false,
-      // The game is English-only by design.
-      locale: const Locale('en'),
-      supportedLocales: const [Locale('en')],
-      theme: ThemeData(
-        useMaterial3: true,
-        colorSchemeSeed: AppColors.gold,
-        scaffoldBackgroundColor: AppColors.deepPurple,
-        fontFamily: null,
-        brightness: Brightness.dark,
-      ),
-      home: const AppRoot(),
+  // Firebase + App Check are optional until credentials land; a
+  // failure here must never block startup (gate degrades to native).
+  try {
+    await Firebase.initializeApp();
+    await FirebaseAppCheck.instance.activate(
+      providerAndroid: kDebugMode
+          ? const AndroidDebugProvider()
+          : const AndroidPlayIntegrityProvider(),
     );
-  }
-}
+  } catch (_) {}
 
-/// Wraps the whole app in an [AnnotatedRegion] so the system status bar
-/// always matches the dark carnival theme, and kicks off on the loading
-/// screen.
-class AppRoot extends StatelessWidget {
-  const AppRoot({super.key});
+  // Loading + WebView need every orientation; the game re-locks to
+  // portrait once RouterGate routes into carnival mode.
+  await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+  ));
 
-  @override
-  Widget build(BuildContext context) {
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: const SystemUiOverlayStyle(
-        statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light,
-        systemNavigationBarColor: AppColors.deepPurple,
-        systemNavigationBarIconBrightness: Brightness.light,
-      ),
-      child: const LoadingScreen(),
-    );
-  }
+  // Forge the User-Agent BEFORE any gate service is created — the
+  // PortalRelay picks up the primed value on its first HTTP call.
+  await forgedHttp.prime();
+
+  final VaultStore vault = VaultStore();
+  await vault.hydrate();
+
+  final LinkPulse linkPulse = LinkPulse();
+  final AttributionLens attribution = AttributionLens();
+  final PortalRelay portal = PortalRelay(vault);
+  final BeaconHub beacon = BeaconHub(vault);
+
+  runApp(MasqueApp(
+    vault: vault,
+    linkPulse: linkPulse,
+    attribution: attribution,
+    portal: portal,
+    beacon: beacon,
+  ));
 }

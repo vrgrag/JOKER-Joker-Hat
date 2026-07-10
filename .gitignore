@@ -43,3 +43,14 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Secrets — the *.example is checked in as a schema reference,
+# the real files stay on disk only.
+/android/app/google-services.json
+/android/key.properties
+/android/**/*.keystore
+/android/**/*.jks
+
+# Icon workshop scratch
+/tool/preview/
+

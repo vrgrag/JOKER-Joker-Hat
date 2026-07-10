@@ -30,7 +30,7 @@ class _WebViewScreenState extends State<WebViewScreen> {
     super.initState();
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(AppColors.deepPurple)
+      ..setBackgroundColor(Colors.white)
       ..setNavigationDelegate(
         NavigationDelegate(
           onPageStarted: (_) {
@@ -68,11 +68,21 @@ class _WebViewScreenState extends State<WebViewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.deepPurple,
+      backgroundColor: Colors.white,
       appBar: AppBar(
-        backgroundColor: AppColors.royalPurple,
-        foregroundColor: AppColors.goldBright,
-        title: Text(widget.title),
+        backgroundColor: Colors.white,
+        foregroundColor: AppColors.deepPurple,
+        elevation: 0,
+        shadowColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        title: Text(
+          widget.title,
+          style: const TextStyle(
+            color: AppColors.deepPurple,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.deepPurple),
       ),
       body: SafeArea(
         child: Stack(
@@ -90,12 +100,12 @@ class _WebViewScreenState extends State<WebViewScreen> {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       const Icon(Icons.cloud_off_rounded,
-                          color: AppColors.gold, size: 56),
+                          color: AppColors.deepPurple, size: 56),
                       const SizedBox(height: 16),
                       const Text(
                         'No internet connection',
                         style: TextStyle(
-                          color: Colors.white,
+                          color: AppColors.deepPurple,
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
                         ),
@@ -105,7 +115,8 @@ class _WebViewScreenState extends State<WebViewScreen> {
                       Text(
                         'This page needs an internet connection to load. '
                         'The game itself works fully offline.',
-                        style: TextStyle(color: Colors.white.withValues(alpha: 0.75)),
+                        style: TextStyle(
+                            color: AppColors.deepPurple.withValues(alpha: 0.65)),
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: 20),

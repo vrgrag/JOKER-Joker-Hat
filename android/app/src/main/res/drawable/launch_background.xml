@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Native splash shown for the brief moment before Flutter draws its first frame. -->
+<!--
+    Native splash — solid brand colour only, no launcher icon bitmap.
+    Rendering the launcher icon here creates a white rectangular frame
+    around it on cold start (pitfalls §16). The gray-mode RouterGate
+    paints the loading artwork on the very first Flutter frame, so a
+    plain colour splash is enough to avoid a jarring flash.
+-->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@color/splash_background" />
-    <item>
-        <bitmap
-            android:gravity="center"
-            android:src="@mipmap/ic_launcher" />
-    </item>
 </layer-list>

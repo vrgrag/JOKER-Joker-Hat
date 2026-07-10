@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Push-notification URLs from most partners (afsub.com, appsflyer
+    sub-domains, etc.) arrive over plain HTTP. Blocking cleartext makes
+    every cold-start push tap show an ERR_CLEARTEXT_NOT_PERMITTED page
+    instead of the site — the partner tracking pixel also fires over HTTP.
+
+    RULE: set cleartextTrafficPermitted="true" on the base-config.
+    This matches what real Chrome does; the goal of the gray flow is to
+    look like Chrome, not to harden the transport layer.
+
+    Do NOT revert to "false" without testing every push scenario first.
+    See .cursor/rules/gray_part_pitfalls.md §17 (updated).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system"/>
+        </trust-anchors>
+    </base-config>
+</network-security-config>
