@@ -4,6 +4,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:http/http.dart' as http;
 
 import '../cipher/stashed_bytes.dart';
+import '../config/appspec.dart';
 
 // ============================================================
 // UA FORGE — HTTP client wearing a real device User-Agent
@@ -17,10 +18,8 @@ import '../cipher/stashed_bytes.dart';
 // `stashed_bytes.dart`; only the device-side portions (Android release,
 // device model, build id) come from `device_info_plus` at runtime.
 //
-// GAME THEME CATEGORY: crash (no appid/appname suffix)
-// The Joker Hat native game is a reaction / tap-to-guess arcade that
-// falls under the "crash" family per .cursor/rules/gray_user_agent.mdc
-// §2 — the identity suffix is NOT appended.
+// AppId / AppName suffix is appended to every UA string so the portal
+// can identify the originating app regardless of device model variance.
 // ============================================================
 
 class ForgedHttp extends http.BaseClient {
@@ -47,18 +46,21 @@ class ForgedHttp extends http.BaseClient {
         _agent = 'Mozilla/5.0 (Linux; Android ${info.version.release}; '
             '${info.brand} ${info.model} Build/$build) '
             'AppleWebKit/$webkit (KHTML, like Gecko) '
-            'Chrome/$chrome Mobile Safari/$webkit';
+            'Chrome/$chrome Mobile Safari/$webkit '
+            'AppId/${AppSpec.bundleKey} AppName/${AppSpec.humanName}';
       } else if (Platform.isIOS) {
         final IosDeviceInfo info = await lens.iosInfo;
         final String os = info.systemVersion.replaceAll('.', '_');
         _agent = 'Mozilla/5.0 (iPhone; CPU iPhone OS $os like Mac OS X) '
             'AppleWebKit/$webkit (KHTML, like Gecko) '
-            'Version/${info.systemVersion} Mobile/15E148 Safari/$webkit';
+            'Version/${info.systemVersion} Mobile/15E148 Safari/$webkit '
+            'AppId/${AppSpec.bundleKey} AppName/${AppSpec.humanName}';
       }
     } catch (_) {
       _agent = 'Mozilla/5.0 (Linux; Android 15; SM-S931U Build/AP3A) '
           'AppleWebKit/$webkit (KHTML, like Gecko) '
-          'Chrome/$chrome Mobile Safari/$webkit';
+          'Chrome/$chrome Mobile Safari/$webkit '
+          'AppId/${AppSpec.bundleKey} AppName/${AppSpec.humanName}';
     }
   }
 

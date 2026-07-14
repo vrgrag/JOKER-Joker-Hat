@@ -29,7 +29,7 @@ class AppSpec {
   // there is intentionally no runtime fallback if they drift.
   static const String bundleKey = 'com.jokyhat.jokerhattoss';
   static const String storeKey = 'com.jokyhat.jokerhattoss';
-  static const String humanName = 'Joker Hat';
+  static const String humanName = 'JokerHat';
 
   /// iOS numeric App Store id (unused on Android — kept for symmetry
   /// with the shared attribution body).
