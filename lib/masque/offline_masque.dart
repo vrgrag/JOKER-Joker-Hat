@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bridge/insight.dart';
 import '../core/app_colors.dart';
 import '../core/assets.dart';
 import 'glass_pill.dart';
@@ -31,8 +32,15 @@ class OfflineMasque extends StatefulWidget {
 class _OfflineMasqueState extends State<OfflineMasque> {
   bool _pending = false;
 
+  @override
+  void initState() {
+    super.initState();
+    Insight.screen('offline');
+  }
+
   Future<void> _retry() async {
     if (_pending) return;
+    Insight.event('offline_retry');
     setState(() => _pending = true);
     await Future<void>.delayed(const Duration(milliseconds: 550));
     if (!mounted) return;

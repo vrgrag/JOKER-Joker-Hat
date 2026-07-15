@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bridge/insight.dart';
 import '../core/app_colors.dart';
 import '../core/assets.dart';
 import '../game/entities.dart';
@@ -28,6 +29,7 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
     _controller = GameController()..addListener(_onControllerTick);
+    Insight.screen('game');
     _controller.start();
     PrefsService.instance().then((p) {
       if (mounted) setState(() => _bestScore = p.bestScore);

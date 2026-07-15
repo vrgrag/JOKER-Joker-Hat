@@ -1,4 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="splash_background">#1A0B2E</color>
+    <!-- Dark red-black sampled from the corners of ic_launcher_icon.
+         Used as the adaptive-icon background and the API-31 splash
+         background so the masked icon blends seamlessly on all shapes. -->
+    <color name="launch_bg">#120000</color>
+	<color name="ic_launcher_background">#120000</color>
 </resources>

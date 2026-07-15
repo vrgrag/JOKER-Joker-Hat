@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../bridge/insight.dart';
 import '../core/app_colors.dart';
 import '../core/assets.dart';
 import '../gate/attribution_lens.dart';
@@ -75,6 +76,7 @@ class _RouterGateState extends State<RouterGate>
       vsync: this,
       duration: const Duration(milliseconds: 1200),
     )..repeat();
+    Insight.screen('loading');
     widget.beacon.onTokenRefreshed = _repostOnTokenRefresh;
     _drive();
   }
@@ -146,6 +148,7 @@ class _RouterGateState extends State<RouterGate>
     // A pending push destination outranks any cached / fresh URL.
     final String? pending = await widget.vault.claimPendingDestination();
     if (pending != null) {
+      Insight.event('route_push_link');
       _lift(1.0);
       await _settleFrame();
       _spawnPortal(pending);
@@ -168,6 +171,7 @@ class _RouterGateState extends State<RouterGate>
     if (reply.granted && reply.hasDestination) {
       _spawnPortal(reply.destination!);
     } else if (cached != null) {
+      Insight.event('route_cached_link');
       _spawnPortal(cached);
     } else {
       _spawnOffline();
@@ -180,6 +184,19 @@ class _RouterGateState extends State<RouterGate>
         await widget.attribution.buildPortalBody(
       locale: locale,
       pushToken: widget.beacon.token,
+    );
+    // Once we have af_id, group the Clarity session by the acquired
+    // user + attach the attribution slice so the dashboard can filter
+    // per media source / campaign / status.
+    Insight.identify(
+      body['af_id']?.toString(),
+      tags: <String, String>{
+        'af_status': body['af_status']?.toString() ?? '',
+        'media_source': body['media_source']?.toString() ?? '',
+        'campaign': body['campaign']?.toString() ?? '',
+        'os': body['os']?.toString() ?? '',
+        'locale': body['locale']?.toString() ?? '',
+      },
     );
     return widget.portal.query(body);
   }
@@ -202,6 +219,8 @@ class _RouterGateState extends State<RouterGate>
   // ─────────────────────────────────────────────────────────
 
   Future<void> _goCarnival({required double startAt}) async {
+    Insight.tag('run_mode', 'native');
+    Insight.event('route_native');
     _lift(startAt);
 
     // Warm the native game caches (prefs + image assets) BEFORE we
@@ -243,6 +262,8 @@ class _RouterGateState extends State<RouterGate>
   void _spawnPortal(String url) {
     if (_routed || !mounted) return;
     _routed = true;
+    Insight.tag('run_mode', 'web');
+    Insight.event('route_web');
     if (widget.vault.shouldOfferNotify()) {
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
@@ -255,6 +276,17 @@ class _RouterGateState extends State<RouterGate>
         ),
       );
     } else {
+      // Returning user path: no promo will be shown, so classify the
+      // permission state now — otherwise `notif_permission` stays
+      // blank in the dashboard for these sessions.
+      Insight.tag(
+        'notif_permission',
+        widget.vault.isNotifyGranted()
+            ? 'granted'
+            : widget.vault.isNotifyOsBlocked()
+                ? 'os_denied'
+                : 'snoozed',
+      );
       Navigator.of(context).pushReplacement(
         MaterialPageRoute<void>(
           builder: (_) => PortalMasque(
@@ -271,6 +303,7 @@ class _RouterGateState extends State<RouterGate>
   void _spawnOffline() {
     if (_routed || !mounted) return;
     _routed = true;
+    Insight.event('route_offline');
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => OfflineMasque(

@@ -1,9 +1,11 @@
+import 'package:clarity_flutter/clarity_flutter.dart';
 import 'package:firebase_app_check/firebase_app_check.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'bridge/insight.dart';
 import 'gate/attribution_lens.dart';
 import 'gate/beacon_hub.dart';
 import 'gate/link_pulse.dart';
@@ -67,11 +69,18 @@ Future<void> main() async {
   final PortalRelay portal = PortalRelay(vault);
   final BeaconHub beacon = BeaconHub(vault);
 
-  runApp(MasqueApp(
-    vault: vault,
-    linkPulse: linkPulse,
-    attribution: attribution,
-    portal: portal,
-    beacon: beacon,
+  // Wrap the app root in Clarity so session replay covers every
+  // native screen (loading, notify offer, offline, portal shell,
+  // native game). The WebView DOM is opaque to replay — the JS
+  // probe in PortalMasque feeds custom events for that funnel.
+  runApp(ClarityWidget(
+    clarityConfig: Insight.config,
+    app: MasqueApp(
+      vault: vault,
+      linkPulse: linkPulse,
+      attribution: attribution,
+      portal: portal,
+      beacon: beacon,
+    ),
   ));
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../bridge/insight.dart';
 import '../config/appspec.dart';
 import '../core/app_colors.dart';
 import '../core/assets.dart';
@@ -28,7 +29,7 @@ import 'portal_masque.dart';
 //     space against the camera notch.
 // ============================================================
 
-class NotifyOfferMasque extends StatelessWidget {
+class NotifyOfferMasque extends StatefulWidget {
   const NotifyOfferMasque({
     super.key,
     required this.vault,
@@ -42,16 +43,32 @@ class NotifyOfferMasque extends StatelessWidget {
   final LinkPulse linkPulse;
   final String contentUrl;
 
+  @override
+  State<NotifyOfferMasque> createState() => _NotifyOfferMasqueState();
+}
+
+class _NotifyOfferMasqueState extends State<NotifyOfferMasque> {
+  @override
+  void initState() {
+    super.initState();
+    Insight.screen('push_invite');
+  }
+
   Future<void> _accept(BuildContext context) async {
-    final bool granted = await beacon.askForConsent();
+    Insight.event('push_invite_accept');
+    final bool granted = await widget.beacon.askForConsent();
+    Insight.tag('notif_permission', granted ? 'granted' : 'denied');
+    Insight.event(granted ? 'push_granted' : 'push_denied');
     if (!granted) {
-      await vault.writeNotifyCooldown(_cooldownEnd());
+      await widget.vault.writeNotifyCooldown(_cooldownEnd());
     }
     if (context.mounted) _forward(context);
   }
 
   Future<void> _skip(BuildContext context) async {
-    await vault.writeNotifyCooldown(_cooldownEnd());
+    Insight.event('push_invite_skip');
+    Insight.tag('notif_permission', 'skipped');
+    await widget.vault.writeNotifyCooldown(_cooldownEnd());
     if (context.mounted) _forward(context);
   }
 
@@ -63,10 +80,10 @@ class NotifyOfferMasque extends StatelessWidget {
     Navigator.of(context).pushReplacement(
       MaterialPageRoute<void>(
         builder: (_) => PortalMasque(
-          destination: contentUrl,
-          vault: vault,
-          beacon: beacon,
-          linkPulse: linkPulse,
+          destination: widget.contentUrl,
+          vault: widget.vault,
+          beacon: widget.beacon,
+          linkPulse: widget.linkPulse,
         ),
       ),
     );
